@@ -247,8 +247,8 @@ func agyError(detail string) error {
 	lower := strings.ToLower(detail)
 	status := 502
 	switch {
-	case strings.Contains(lower, "authentication required") || strings.Contains(lower, "not signed in") ||
-		strings.Contains(lower, "sign in") || strings.Contains(lower, "login"):
+	case strings.Contains(lower, "authentication") || strings.Contains(lower, "not signed in") ||
+		strings.Contains(lower, "sign in") || strings.Contains(lower, "log in"):
 		status = 401
 	case strings.Contains(lower, "invalid model selection") || strings.Contains(lower, "not recognized as a known model"):
 		status = 400

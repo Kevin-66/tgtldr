@@ -71,7 +71,7 @@ func (s *Service) StartHistoryBackfill(chat model.Chat, fromDate, toDate string)
 	}
 	s.saveHistoryTask(task)
 
-	go s.runHistoryBackfill(task.ID, chat, fromDate, toDate, start, endExclusive)
+	go s.runForumOrHistoryBackfill(task.ID, chat, fromDate, toDate, start, endExclusive)
 	return task, nil
 }
 

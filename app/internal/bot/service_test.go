@@ -17,6 +17,11 @@ func TestSendLongMessage(t *testing.T) {
 		chatIDs := make([]string, 0)
 		parseModes := make([]string, 0)
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			// Rich Messages go first (kraken's rich.go); refuse them to test the classic messages they fall back to.
+			if strings.HasSuffix(req.URL.Path, "/sendRichMessage") {
+				http.Error(w, `{"ok":false,"description":"Bad Request"}`, http.StatusBadRequest)
+				return
+			}
 			var payload struct {
 				ChatID    string `json:"chat_id"`
 				Text      string `json:"text"`
@@ -51,6 +56,11 @@ func TestSendLongMessage(t *testing.T) {
 	Convey("中途发送失败应指出具体分片", t, func() {
 		requestCount := 0
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			// Rich Messages go first (kraken's rich.go); refuse them so the classic parts are what fails.
+			if strings.HasSuffix(req.URL.Path, "/sendRichMessage") {
+				http.Error(w, `{"ok":false,"description":"Bad Request"}`, http.StatusBadRequest)
+				return
+			}
 			requestCount++
 			if requestCount == 2 {
 				http.Error(w, "temporary failure", http.StatusBadGateway)

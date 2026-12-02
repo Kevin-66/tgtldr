@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/fr0der1c/tgtldr/app/internal/model"
+	"github.com/fr0der1c/tgtldr/app/internal/richformat"
 )
 
 var deliverySourceRun = regexp.MustCompile(`(?:[ \t]*\[S[0-9]{3,}\])+`)
@@ -21,7 +22,7 @@ func deliveryContentWithSources(language model.Language, item model.DailyDigest)
 		number++
 		titles[fmt.Sprintf("[S%03d]", number)] = strings.TrimSpace(source.ChatTitle)
 	}
-	return deliverySourceRun.ReplaceAllStringFunc(item.Content, func(run string) string {
+	return deliverySourceRun.ReplaceAllStringFunc(richformat.SplitSourceLists(item.Content), func(run string) string {
 		names := make([]string, 0)
 		unknown := make([]string, 0)
 		seen := make(map[string]bool)

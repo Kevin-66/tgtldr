@@ -5,11 +5,12 @@ import (
 	"strings"
 
 	"github.com/fr0der1c/tgtldr/app/internal/model"
+	"github.com/fr0der1c/tgtldr/app/internal/richformat"
 	"github.com/fr0der1c/tgtldr/app/internal/rollup"
 )
 
 // buildFinalPrompt 约束总览的信息优先级、去重规则和最终结构。
-func buildFinalPrompt(language model.Language) string {
+func upstreamFinalPrompt(language model.Language) string {
 	if language == model.LanguageEN {
 		return strings.TrimSpace(`
 You are TGTLDR's Daily Digest editor. Turn the supplied current-day Telegram chat summaries into a concise briefing. Historical digests, when supplied, are comparison material only.
@@ -177,4 +178,8 @@ func appendOmissionNotice(content string, sources []model.DailyDigestSource, lan
 		separator = ", "
 	}
 	return strings.TrimSpace(content) + "\n\n> " + label + strings.Join(names, separator)
+}
+
+func buildFinalPrompt(language model.Language) string {
+	return upstreamFinalPrompt(language) + "\n\n" + richformat.Guide(language)
 }

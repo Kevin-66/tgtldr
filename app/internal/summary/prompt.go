@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/fr0der1c/tgtldr/app/internal/model"
+	"github.com/fr0der1c/tgtldr/app/internal/richformat"
 )
 
 func buildStagePrompt(language model.Language, summaryContext string, prompt string) string {
@@ -12,7 +13,7 @@ func buildStagePrompt(language model.Language, summaryContext string, prompt str
 }
 
 func buildFinalPrompt(language model.Language, summaryContext string, prompt string) string {
-	base := finalPromptBase(language)
+	base := finalPromptBase(language) + "\n\n" + richformat.Guide(language)
 	return buildSystemPrompt(language, base, summaryContext, prompt)
 }
 

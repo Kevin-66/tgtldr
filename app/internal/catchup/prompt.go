@@ -5,11 +5,12 @@ import (
 	"strings"
 
 	"github.com/fr0der1c/tgtldr/app/internal/model"
+	"github.com/fr0der1c/tgtldr/app/internal/richformat"
 	"github.com/fr0der1c/tgtldr/app/internal/rollup"
 )
 
 // buildFinalPrompt 约束最终文档结构、证据强度和来源编号格式。
-func buildFinalPrompt(language model.Language) string {
+func upstreamFinalPrompt(language model.Language) string {
 	if language == model.LanguageEN {
 		return strings.TrimSpace(`
 You are TGTLDR's Catch Up editor. Turn the supplied daily summaries into one faithful, concise review of the selected period.
@@ -94,4 +95,8 @@ func buildRollupSources(sources []model.CatchUpSource, language model.Language) 
 		})
 	}
 	return units
+}
+
+func buildFinalPrompt(language model.Language) string {
+	return upstreamFinalPrompt(language) + "\n\n" + richformat.Guide(language)
 }

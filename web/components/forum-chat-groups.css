@@ -1,0 +1,52 @@
+/* Not upstream: imported by forum-chat-groups.tsx (kraken's tldr-web patch). */
+
+/* A row with its batch checkbox: checkbox, avatar, title. */
+.chat-identity:has(> .kraken-select-box) {
+  grid-template-columns: 18px 40px minmax(0, 1fr);
+}
+
+.kraken-batch-bar {
+  position: fixed;
+  z-index: 1050;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(980px, calc(100vw - 24px));
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--panel-strong);
+  box-shadow: 0 18px 48px rgba(24, 19, 15, 0.18);
+}
+
+.kraken-batch-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  margin-bottom: 12px;
+}
+
+.kraken-batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Room below the list, so the bar never covers the last rows. */
+body:has(.kraken-batch-bar) .dashboard-layout {
+  padding-bottom: 320px;
+}
+
+/* Below 1100px the navigation is a bar at the bottom of the screen: sit above it. */
+@media (max-width: 1100px) {
+  .kraken-batch-bar {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px);
+  }
+
+  body:has(.kraken-batch-bar) .dashboard-layout {
+    padding-bottom: 420px;
+  }
+}

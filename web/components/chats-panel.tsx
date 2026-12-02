@@ -14,6 +14,7 @@ import { api } from "@/lib/api";
 import { AppSelect } from "@/components/app-select";
 import { ChatActivityStrip } from "@/components/chat-activity-strip";
 import { ChatHistorySearchForm } from "@/components/chat-history-search-form";
+import { ChatSelectBox, ForumGroupedRows } from "@/components/forum-chat-groups";
 import { GlobalChatMessageSearch } from "@/components/global-chat-message-search";
 import { BotSummaryDeliveryMode, Chat, TelegramAccountChat } from "@/lib/types";
 import { DashboardPage, EmptyState, MetricCard, MetricRail, Surface } from "@/components/dashboard-page";
@@ -216,7 +217,8 @@ export function ChatsPanel() {
                   options={[
                     { value: "all", label: "全部" },
                     { value: "group", label: "群组" },
-                    { value: "supergroup", label: "超级群组" }
+                    { value: "supergroup", label: "超级群组" },
+                    { value: "forum", label: "论坛" }
                   ]}
                   value={chatType}
                 />
@@ -263,7 +265,7 @@ export function ChatsPanel() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((chat) => (
+                    <ForumGroupedRows allChats={items} botSummaryDeliveryMode={botSummaryDeliveryMode} chats={filtered} expandAll={deferredQuery.trim() !== ""} onSaved={load} renderRow={(chat) => (
                       <ChatTableRow
                         key={chat.id}
                         chat={chat}
@@ -278,7 +280,7 @@ export function ChatsPanel() {
                         }
                         onSave={() => startTransition(() => void saveChat(chat))}
                       />
-                    ))}
+                    )} />
                   </tbody>
                 </table>
               </div>
@@ -357,6 +359,7 @@ function ChatTableRow({
         <td>
           <div className="data-row-title">
             <div className="chat-identity">
+              <ChatSelectBox chat={chat} />
               <ChatAvatar key={chat.avatarUrl ?? "fallback"} src={chat.avatarUrl} />
               <div className="chat-identity-copy">
                 <Link
@@ -366,7 +369,7 @@ function ChatTableRow({
                   {chat.title}
                 </Link>
                 <div className="chat-secondary-line">
-                  <span>{chat.username ? `@${chat.username}` : "无公开用户名"}</span>
+                  <span>{chat.chatType === "forum" ? chat.username : chat.username ? `@${chat.username}` : "无公开用户名"}</span>
                   {shouldShowCollectorAccount ? (
                     <span className="chat-collector-account">
                       · {formatCollectorAccount(selectedCollectorAccount)}
@@ -383,7 +386,7 @@ function ChatTableRow({
             />
           </div>
         </td>
-        <td>{chat.chatType === "supergroup" ? "超级群组" : "群组"}</td>
+        <td>{chat.chatType === "supergroup" ? "超级群组" : chat.chatType === "forum" ? "论坛" : "群组"}</td>
         <td>
           <StatusPill tone={chat.enabled ? "good" : "neutral"}>
             {chat.enabled ? "已启用" : "未启用"}
@@ -580,7 +583,7 @@ function ChatTableRow({
 
                   <div className="editor-footer">
                     <p className="muted">
-                      当前群类型：{chat.chatType === "supergroup" ? "超级群组" : "群组"}
+                      当前群类型：{chat.chatType === "supergroup" ? "超级群组" : chat.chatType === "forum" ? "论坛" : "群组"}
                     </p>
                     <Button onClick={onSave} type="button">
                       保存该群配置

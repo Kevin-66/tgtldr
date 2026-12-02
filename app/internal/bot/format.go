@@ -90,7 +90,7 @@ func formatTelegramHTML(markdown string) string {
 	return strings.TrimSpace(strings.Join(parts, "\n"))
 }
 
-func formatInlineTelegramHTML(input string) string {
+func upstreamFormatInlineTelegramHTML(input string) string {
 	placeholders := make([]string, 0)
 	withPlaceholders := replacePattern(input, mdLinkPattern, func(groups []string) string {
 		return pushPlaceholder(&placeholders, fmt.Sprintf(

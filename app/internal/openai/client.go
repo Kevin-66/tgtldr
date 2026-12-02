@@ -13,7 +13,6 @@ import (
 )
 
 type Client struct {
-	opencodeSession string
 	httpClient *http.Client
 	baseURL    string
 	apiKey     string
@@ -80,7 +79,6 @@ func New(cfg Config) *Client {
 	}
 
 	return &Client{
-		opencodeSession: newOpencodeSession(cfg.BaseURL),
 		httpClient: &http.Client{Timeout: timeout},
 		baseURL:    strings.TrimRight(cfg.BaseURL, "/"),
 		apiKey:     cfg.APIKey,
@@ -93,9 +91,7 @@ func New(cfg Config) *Client {
 func (c *Client) Chat(ctx context.Context, req ChatRequest) (ChatResponse, error) {
 	var response ChatResponse
 	var err error
-	if c.useOpencodeGemini() {
-		response, err = c.chatOpencodeGemini(ctx, req)
-	} else if c.stream {
+	if c.stream {
 		response, err = c.chatStream(ctx, req)
 	} else {
 		response, err = c.chatNonStream(ctx, req)
@@ -128,7 +124,6 @@ func (c *Client) chatNonStream(ctx context.Context, req ChatRequest) (ChatRespon
 	}
 	httpReq.Header.Set("Authorization", "Bearer "+c.apiKey)
 	httpReq.Header.Set("Content-Type", "application/json")
-	c.setOpencodeHeaders(httpReq)
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
@@ -180,7 +175,6 @@ func (c *Client) chatStream(ctx context.Context, req ChatRequest) (ChatResponse,
 	}
 	httpReq.Header.Set("Authorization", "Bearer "+c.apiKey)
 	httpReq.Header.Set("Content-Type", "application/json")
-	c.setOpencodeHeaders(httpReq)
 	httpReq.Header.Set("Accept", "text/event-stream")
 
 	resp, err := c.httpClient.Do(httpReq)

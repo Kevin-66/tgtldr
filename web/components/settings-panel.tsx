@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { APIError, api } from "@/lib/api";
 import { AppSelect } from "@/components/app-select";
 import { ProviderProfiles } from "@/components/provider-profiles";
+import { KrakenSummaryOptions } from "@/components/kraken-summary-options";
 import { SearchSelect } from "@/components/search-select";
 import {
   AppSettings,
@@ -696,6 +697,7 @@ export function SettingsPanel() {
                   }
                 />
               </Field>
+              <KrakenSummaryOptions />
               <div>
                 <Button
                   disabled={testingOpenAI}

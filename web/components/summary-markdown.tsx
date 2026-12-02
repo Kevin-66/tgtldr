@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import Markdown, { type Components } from "react-markdown";
+import remarkCjkFriendly from "remark-cjk-friendly";
 import remarkGfm from "remark-gfm";
 
 export type MarkdownSourceReference = {
@@ -51,7 +52,7 @@ export function SummaryMarkdown({
 
   return (
     <div className="summary-markdown" data-i18n-skip="true">
-      <Markdown components={components} remarkPlugins={[remarkGfm]}>{renderedContent}</Markdown>
+      <Markdown components={components} remarkPlugins={[remarkCjkFriendly, [remarkGfm, { singleTilde: false }]]}>{renderedContent}</Markdown>
     </div>
   );
 }
@@ -75,7 +76,7 @@ function linkSourceReferences(content: string, references: ReadonlyMap<string, M
 function linkSourceReferencesInLine(line: string, references: ReadonlyMap<string, MarkdownSourceReference>) {
   return line.split(/(`[^`]*`)/g).map((part, index) => {
     if (index % 2 === 1) return part;
-    return part.replace(/\[(S\d{3,})\](?!\()/g, (match, reference: string) => {
+    return part.replace(/\[S\d{3,}(?:\s*[,，、]\s*S\d{3,})+\]/g, (list) => "[" + list.slice(1, -1).split(/\s*[,，、]\s*/).join("][") + "]").replace(/\[(S\d{3,})\](?!\()/g, (match, reference: string) => {
       const source = references.get(reference);
       return source ? `[${reference}](#catch-up-source-${reference})` : match;
     });

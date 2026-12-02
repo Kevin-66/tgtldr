@@ -207,7 +207,7 @@ export function ProviderProfiles({
                   setNaming(false);
                 }
               }}
-              placeholder={t("配置名称，例如 OpenCode Go", "Profile name, e.g. OpenCode Go")}
+              placeholder={t("配置名称，例如 Antigravity", "Profile name, e.g. Antigravity")}
               value={name}
             />
           </div>

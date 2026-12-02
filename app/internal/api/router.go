@@ -63,6 +63,7 @@ func New(
 
 func (r *Router) Handler() http.Handler {
 	mux := http.NewServeMux()
+	r.registerProviderProfiles(mux)
 
 	mux.HandleFunc("/api/health", r.handleHealth)
 	mux.HandleFunc("/api/bootstrap", r.handleBootstrap)

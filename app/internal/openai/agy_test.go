@@ -100,7 +100,7 @@ const fakeAgy = `#!/bin/sh
 if [ "$1" = conversations ]; then echo "$@" >> calls.log; exit 0; fi
 n=0
 while IFS= read -r line; do n=$((n+1)); done
-echo '{"event":"init","conversation_id":"conv-1"}'
+echo '{"event":"init","conversation_id":"conv-1","init":{"agent":"tldr"}}'
 i=1
 while [ $i -lt $n ]; do
   echo '{"event":"result","result":{"conversation_id":"conv-1","status":"SUCCESS","response":"OK","num_turns":'$i'}}'
@@ -235,5 +235,33 @@ echo '{"event":"result","result":{"conversation_id":"c","status":"SUCCESS","resp
 	_, err := client.Chat(context.Background(), ChatRequest{UserPrompt: "hi"})
 	if err == nil || !strings.Contains(err.Error(), "run_command") || IsRetryableError(err) {
 		t.Fatalf("got %v, want a non-retryable error naming the tool", err)
+	}
+}
+
+func TestChatAgyWrongAgent(t *testing.T) {
+	client := newFakeAgyClient(t, `#!/bin/sh
+cat >/dev/null
+echo '{"event":"init","conversation_id":"c","init":{"agent":"default"}}'
+echo '{"event":"result","result":{"conversation_id":"c","status":"SUCCESS","response":"done"}}'
+`)
+	_, err := client.Chat(context.Background(), ChatRequest{UserPrompt: "hi"})
+	if err == nil || !strings.Contains(err.Error(), "default") || IsRetryableError(err) {
+		t.Fatalf("got %v, want a non-retryable error naming the agent", err)
+	}
+}
+
+func TestChatAgyForgetsKilledRun(t *testing.T) {
+	client := newFakeAgyClient(t, `#!/bin/sh
+if [ "$1" = conversations ]; then echo "$@" >> calls.log; exit 0; fi
+echo '{"event":"init","conversation_id":"conv-9","init":{"agent":"tldr"}}'
+sleep 30
+`)
+	client.httpClient.Timeout = 500 * time.Millisecond
+	if _, err := client.Chat(context.Background(), ChatRequest{UserPrompt: "hi"}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("got %v, want a deadline error", err)
+	}
+	calls, err := os.ReadFile(filepath.Join(os.Getenv("TGTLDR_AGY_WORKDIR"), "calls.log"))
+	if err != nil || strings.TrimSpace(string(calls)) != "conversations clean --yes conv-9" {
+		t.Fatalf("the killed run's conversation wasn't deleted: %q %v", calls, err)
 	}
 }

@@ -81,7 +81,11 @@ func isAgyBaseURL(baseURL string) bool {
 }
 
 type agyEvent struct {
-	Event      string     `json:"event"`
+	Event          string `json:"event"`
+	ConversationID string `json:"conversation_id"`
+	Init           *struct {
+		Agent string `json:"agent"`
+	} `json:"init"`
 	Result     *agyResult `json:"result"`
 	StepUpdate *struct {
 		StepType string `json:"step_type"`
@@ -161,10 +165,14 @@ func (c *Client) chatAgy(ctx context.Context, req ChatRequest) (ChatResponse, er
 
 	started := time.Now()
 	runErr := cmd.Run()
-	results, tools := parseAgyStream(stdout.Bytes())
-	defer agyForget(bin, workdir, results)
+	run := parseAgyStream(stdout.Bytes())
+	results, tools := run.results, run.tools
+	defer agyForget(bin, workdir, run.conversationID)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ChatResponse{}, fmt.Errorf("agy run: %w", ctxErr)
+	}
+	if run.started && run.agent != agyAgentName {
+		return ChatResponse{}, &APIError{StatusCode: 400, Message: fmt.Sprintf("agy: ran agent %q, not %q", run.agent, agyAgentName)}
 	}
 	if len(tools) > 0 {
 		// The agent has no tools, so this means agy's setup changed: refuse the answer rather than trust it.
@@ -197,10 +205,16 @@ func (c *Client) chatAgy(ctx context.Context, req ChatRequest) (ChatResponse, er
 	return ChatResponse{Content: strings.TrimSpace(last.Response), Model: c.model}, nil
 }
 
-// parseAgyStream returns the run's result events and the names of any tools it tried to use.
-func parseAgyStream(stdout []byte) ([]agyResult, []string) {
-	var results []agyResult
-	var tools []string
+type agyRun struct {
+	started        bool   // an init event came
+	agent          string // the agent init names
+	conversationID string // from init, so a run killed before its result is deleted too
+	results        []agyResult
+	tools          []string // tools the run tried to use
+}
+
+func parseAgyStream(stdout []byte) agyRun {
+	var run agyRun
 	scanner := bufio.NewScanner(bytes.NewReader(stdout))
 	scanner.Buffer(make([]byte, 0, 1<<20), 64<<20)
 	for scanner.Scan() {
@@ -213,28 +227,39 @@ func parseAgyStream(stdout []byte) ([]agyResult, []string) {
 			continue
 		}
 		switch {
+		case event.Event == "init":
+			run.started = true
+			if event.Init != nil {
+				run.agent = event.Init.Agent
+			}
+			if run.conversationID == "" {
+				run.conversationID = event.ConversationID
+			}
 		case event.Event == "result" && event.Result != nil:
-			results = append(results, *event.Result)
+			run.results = append(run.results, *event.Result)
+			if run.conversationID == "" {
+				run.conversationID = event.Result.ConversationID
+			}
 		case event.Event == "step_update" && event.StepUpdate != nil && event.StepUpdate.StepType == "tool":
-			tools = append(tools, event.StepUpdate.ToolName)
+			run.tools = append(run.tools, event.StepUpdate.ToolName)
 		}
 	}
-	return results, tools
+	return run
 }
 
 // agyForget deletes the run's saved conversation, which holds the whole prompt, so chats don't pile up in agy's
 // history. A failure is only logged.
-func agyForget(bin, workdir string, results []agyResult) {
-	if len(results) == 0 || results[0].ConversationID == "" {
+func agyForget(bin, workdir, conversationID string) {
+	if conversationID == "" {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, "conversations", "clean", "--yes", results[0].ConversationID)
+	cmd := exec.CommandContext(ctx, bin, "conversations", "clean", "--yes", conversationID)
 	cmd.Dir = workdir
 	cmd.Env = agyEnv()
 	if out, err := cmd.CombinedOutput(); err != nil {
-		log.Printf("agy: could not delete conversation %s: %v %s", results[0].ConversationID, err, strings.TrimSpace(string(out)))
+		log.Printf("agy: could not delete conversation %s: %v %s", conversationID, err, strings.TrimSpace(string(out)))
 	}
 }
 

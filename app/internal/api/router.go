@@ -65,6 +65,7 @@ func (r *Router) Handler() http.Handler {
 	mux := http.NewServeMux()
 	r.registerProviderProfiles(mux)
 	r.registerForumRoutes(mux)
+	r.registerWechatRoutes(mux)
 	r.registerKrakenSettings(mux)
 
 	mux.HandleFunc("/api/health", r.handleHealth)

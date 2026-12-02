@@ -20,7 +20,11 @@ func deliveryContentWithSources(language model.Language, item model.DailyDigest)
 			continue
 		}
 		number++
-		titles[fmt.Sprintf("[S%03d]", number)] = strings.TrimSpace(source.ChatTitle)
+		title := strings.TrimSpace(source.ChatTitle)
+		if strings.HasPrefix(title, "微信 · ") {
+			title = "微信群" // kraken: WeChat group names stay off Telegram (summary.WechatTitlePrefix)
+		}
+		titles[fmt.Sprintf("[S%03d]", number)] = title
 	}
 	return deliverySourceRun.ReplaceAllStringFunc(richformat.SplitSourceLists(item.Content), func(run string) string {
 		names := make([]string, 0)

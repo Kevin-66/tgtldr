@@ -110,6 +110,9 @@ func (s *Service) RunDailySummary(ctx context.Context, chat model.Chat, date str
 	if result, ok, err := s.runForumSummary(ctx, chat, date); ok {
 		return result, err
 	}
+	if result, ok, err := s.runWechatSummary(ctx, chat, date); ok {
+		return result, err
+	}
 	settings, err := s.store.Settings.Get(ctx)
 	if err != nil {
 		return model.Summary{}, err

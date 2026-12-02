@@ -16,6 +16,7 @@ import (
 	"github.com/fr0der1c/tgtldr/app/internal/config"
 	"github.com/fr0der1c/tgtldr/app/internal/dailydigest"
 	"github.com/fr0der1c/tgtldr/app/internal/forum"
+	"github.com/fr0der1c/tgtldr/app/internal/rssfeed"
 	"github.com/fr0der1c/tgtldr/app/internal/model"
 	"github.com/fr0der1c/tgtldr/app/internal/scheduler"
 	"github.com/fr0der1c/tgtldr/app/internal/store"
@@ -96,6 +97,9 @@ func run() error {
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() error {
 		return forum.Run(groupCtx, st)
+	})
+	group.Go(func() error {
+		return rssfeed.Run(groupCtx, st)
 	})
 	group.Go(func() error {
 		return schedulerService.RunMaintenance(groupCtx, cfg.WebOrigin)

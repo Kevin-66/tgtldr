@@ -92,6 +92,13 @@ func (s *Service) BuildContextPreview(ctx context.Context, summary model.Summary
 			Content:      BuildTranscript(chunk.Messages, messageLookup, location, settings.Language),
 		})
 	}
+	if previousDay := s.previousDayBlock(ctx, chat, summary.SummaryDate, settings.Language); previousDay != "" && len(preview.Chunks) > 0 {
+		if directMode {
+			preview.Chunks[0].Content = previousDay + preview.Chunks[0].Content
+		} else {
+			preview.FinalInputNotice = strings.TrimSpace(previousDay) + "\n\n" + preview.FinalInputNotice
+		}
+	}
 	if directMode || len(chunks) == 0 {
 		preview.FinalPrompt = ""
 		preview.FinalInputNotice = ""

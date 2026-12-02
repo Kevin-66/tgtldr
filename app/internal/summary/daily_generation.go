@@ -35,6 +35,8 @@ func (s *Service) generateDailySummary(
 	finalPrompt := buildFinalPrompt(settings.Language, chat.SummaryContext, chat.SummaryPrompt)
 	budget := resolveSummaryBudget(settings, result.Model, stagePrompt)
 	fullTranscript := BuildTranscript(messages, messageLookup, location, settings.Language)
+	previousDay := s.previousDayBlock(ctx, chat, result.SummaryDate, settings.Language)
+	fullTranscript = previousDay + fullTranscript
 	directPlan := llmcontext.PlanRequest(
 		budget.Counter,
 		budget.ContextWindow,
@@ -73,6 +75,9 @@ func (s *Service) generateDailySummary(
 		return failDailySummary(result, err), nil
 	}
 
+	if previousDay != "" {
+		partials = append([]string{strings.TrimSpace(previousDay)}, partials...)
+	}
 	response, err := mergeDailyPartials(ctx, client, settings, result.Model, finalPrompt, partials, budget, mergeBudget, 0)
 	if err != nil {
 		return failDailySummary(result, err), nil

@@ -86,6 +86,7 @@ type agyEvent struct {
 }
 
 type agyResult struct {
+	ConversationID  string  `json:"conversation_id"`
 	Status          string  `json:"status"`
 	Response        string  `json:"response"`
 	Error           string  `json:"error"`
@@ -156,11 +157,12 @@ func (c *Client) chatAgy(ctx context.Context, req ChatRequest) (ChatResponse, er
 
 	started := time.Now()
 	runErr := cmd.Run()
+	results := parseAgyResults(stdout.Bytes())
+	defer agyForget(bin, workdir, results)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ChatResponse{}, fmt.Errorf("agy run: %w", ctxErr)
 	}
 
-	results := parseAgyResults(stdout.Bytes())
 	if len(results) == 0 {
 		detail := strings.TrimSpace(stderr.String())
 		if detail == "" && runErr != nil {
@@ -202,6 +204,22 @@ func parseAgyResults(stdout []byte) []agyResult {
 		}
 	}
 	return results
+}
+
+// agyForget deletes the run's saved conversation, which holds the whole prompt, so chats don't pile up in agy's
+// history. A failure is only logged.
+func agyForget(bin, workdir string, results []agyResult) {
+	if len(results) == 0 || results[0].ConversationID == "" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, bin, "conversations", "clean", "--yes", results[0].ConversationID)
+	cmd.Dir = workdir
+	cmd.Env = agyEnv()
+	if out, err := cmd.CombinedOutput(); err != nil {
+		log.Printf("agy: could not delete conversation %s: %v %s", results[0].ConversationID, err, strings.TrimSpace(string(out)))
+	}
 }
 
 // agyError maps agy's failures onto APIError so tgtldr's retry rules apply: quota and capacity are worth another try

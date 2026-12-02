@@ -96,18 +96,19 @@ func TestAgyErrorStatus(t *testing.T) {
 // A stand-in for agy: answers OK to every message but the last, and on the last one reports the number of messages,
 // its arguments, and whether tgtldr's secrets reached its environment.
 const fakeAgy = `#!/bin/sh
+if [ "$1" = conversations ]; then echo "$@" >> calls.log; exit 0; fi
 n=0
 while IFS= read -r line; do n=$((n+1)); done
-echo '{"event":"init","conversation_id":"c"}'
+echo '{"event":"init","conversation_id":"conv-1"}'
 i=1
 while [ $i -lt $n ]; do
-  echo '{"event":"result","result":{"status":"SUCCESS","response":"OK","num_turns":'$i'}}'
+  echo '{"event":"result","result":{"conversation_id":"conv-1","status":"SUCCESS","response":"OK","num_turns":'$i'}}'
   i=$((i+1))
 done
 secret=absent
 [ -n "$TGTLDR_MASTER_KEY" ] && secret=present
 args=$(echo "$@" | tr '"' "'")
-echo '{"event":"result","result":{"status":"SUCCESS","response":"messages='$n' secret='$secret' args='"$args"'","num_turns":'$n',"usage":{"input_tokens":10}}}'
+echo '{"event":"result","result":{"conversation_id":"conv-1","status":"SUCCESS","response":"messages='$n' secret='$secret' args='"$args"'","num_turns":'$n',"usage":{"input_tokens":10}}}'
 `
 
 func newFakeAgyClient(t *testing.T, script string) *Client {
@@ -146,6 +147,10 @@ func TestChatAgyRunsInParts(t *testing.T) {
 	}
 	if response.Model != "gemini-test" {
 		t.Errorf("model %q", response.Model)
+	}
+	calls, err := os.ReadFile(filepath.Join(os.Getenv("TGTLDR_AGY_WORKDIR"), "calls.log")) // agy runs in its workdir
+	if err != nil || strings.TrimSpace(string(calls)) != "conversations clean --yes conv-1" {
+		t.Fatalf("the run's conversation wasn't deleted: %q %v", calls, err)
 	}
 	agent, err := os.ReadFile(filepath.Join(os.Getenv("TGTLDR_AGY_WORKDIR"), ".agents", "agents", "tldr.md"))
 	if err != nil || !strings.Contains(string(agent), "tools: []") {

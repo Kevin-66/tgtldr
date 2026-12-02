@@ -39,7 +39,7 @@ func generate(
 		item.GeneratedAt = &now
 		return item
 	}
-	result, err := rollup.Generate(openai.FlexAllowed(ctx), settings, rollup.Prompts{
+	result, err := rollup.Generate(ctx, settings, rollup.Prompts{
 		Stage:        digestStagePrompt(ctx, settings.Language),
 		Final:        digestFinalPrompt(ctx, settings.Language),
 		FinalContext: buildFinalContext(settings, item.SummaryDate, history, sources),

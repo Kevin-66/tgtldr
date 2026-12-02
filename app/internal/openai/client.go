@@ -91,7 +91,9 @@ func New(cfg Config) *Client {
 func (c *Client) Chat(ctx context.Context, req ChatRequest) (ChatResponse, error) {
 	var response ChatResponse
 	var err error
-	if c.stream {
+	if c.useAgy() {
+		response, err = c.chatAgy(ctx, req)
+	} else if c.stream {
 		response, err = c.chatStream(ctx, req)
 	} else {
 		response, err = c.chatNonStream(ctx, req)

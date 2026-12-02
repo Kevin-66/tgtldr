@@ -219,7 +219,8 @@ export function ChatsPanel() {
                     { value: "group", label: "群组" },
                     { value: "supergroup", label: "超级群组" },
                     { value: "forum", label: "论坛" },
-                    { value: "channel", label: "频道" }
+                    { value: "channel", label: "频道" },
+                    { value: "wechat", label: "微信" }
                   ]}
                   value={chatType}
                 />
@@ -387,7 +388,7 @@ function ChatTableRow({
             />
           </div>
         </td>
-        <td>{chat.chatType === "supergroup" ? "超级群组" : chat.chatType === "forum" ? "论坛" : chat.chatType === "channel" ? "频道" : "群组"}</td>
+        <td>{chat.chatType === "supergroup" ? "超级群组" : chat.chatType === "forum" ? "论坛" : chat.chatType === "channel" ? "频道" : chat.chatType === "wechat" ? "微信" : "群组"}</td>
         <td>
           <StatusPill tone={chat.enabled ? "good" : "neutral"}>
             {chat.enabled ? "已启用" : "未启用"}
@@ -584,7 +585,7 @@ function ChatTableRow({
 
                   <div className="editor-footer">
                     <p className="muted">
-                      当前群类型：{chat.chatType === "supergroup" ? "超级群组" : chat.chatType === "forum" ? "论坛" : chat.chatType === "channel" ? "频道" : "群组"}
+                      当前群类型：{chat.chatType === "supergroup" ? "超级群组" : chat.chatType === "forum" ? "论坛" : chat.chatType === "channel" ? "频道" : chat.chatType === "wechat" ? "微信" : "群组"}
                     </p>
                     <Button onClick={onSave} type="button">
                       保存该群配置

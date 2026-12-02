@@ -349,7 +349,7 @@ func (s *Service) deliverSummary(ctx context.Context, settings model.AppSettings
 	}
 
 	message := buildBotDeliveryMessage(chat, result)
-	return s.botService.SendMessageWithLanguage(ctx, settings.BotToken, settings.BotTargetChatID, message, settings.Language)
+	return s.botService.SendLongMessage(ctx, settings.BotToken, settings.BotTargetChatID, message)
 }
 
 func buildBotDeliveryMessage(chat model.Chat, result model.Summary) string {

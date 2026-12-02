@@ -639,7 +639,7 @@ func (r *Router) handleChats(w http.ResponseWriter, req *http.Request) {
 func (r *Router) attachChatAvatars(ctx context.Context, chats []model.Chat) error {
 	for index := range chats {
 		peerType := "chat"
-		if chats[index].ChatType == "supergroup" {
+		if (chats[index].ChatType == "supergroup" || chats[index].ChatType == "channel") {
 			peerType = "channel"
 		}
 		asset, err := r.store.Assets.FindEntityAvatar(ctx, chats[index].CollectorAccountID, peerType, chats[index].TelegramChatID)

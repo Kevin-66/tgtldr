@@ -58,7 +58,7 @@ func (s *Service) SendLongMessage(ctx context.Context, token, chatID, text strin
 	if strings.TrimSpace(token) == "" || strings.TrimSpace(chatID) == "" {
 		return fmt.Errorf("missing bot token or chat id")
 	}
-	messages := formatTelegramMessages(text)
+	messages := formatTelegramMessagesFolded(text)
 	for index, message := range messages {
 		if err := s.sendHTML(ctx, token, chatID, message); err != nil {
 			return fmt.Errorf("send bot message part %d of %d: %w", index+1, len(messages), err)

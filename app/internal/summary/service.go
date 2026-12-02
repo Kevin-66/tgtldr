@@ -35,6 +35,9 @@ func (s *Service) BuildContextPreview(ctx context.Context, summary model.Summary
 	if err != nil {
 		return model.SummaryContextPreview{}, err
 	}
+	if preview, ok, err := s.forumContextPreview(ctx, summary, chat); ok {
+		return preview, err
+	}
 
 	timezone := resolveSummaryTimezone(chat, settings.DefaultTimezone)
 	location, err := loadLocation(timezone)
@@ -97,6 +100,9 @@ func (s *Service) BuildContextPreview(ctx context.Context, summary model.Summary
 }
 
 func (s *Service) RunDailySummary(ctx context.Context, chat model.Chat, date string) (model.Summary, error) {
+	if result, ok, err := s.runForumSummary(ctx, chat, date); ok {
+		return result, err
+	}
 	settings, err := s.store.Settings.Get(ctx)
 	if err != nil {
 		return model.Summary{}, err

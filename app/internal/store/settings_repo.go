@@ -189,7 +189,7 @@ func (r *SettingsRepository) Save(ctx context.Context, settings model.AppSetting
 	}
 	if !wasEnabled && settings.BotEnabled && settings.BotSummaryDeliveryMode == model.BotSummaryDeliveryModeDailyDigest {
 		if _, err := tx.Exec(ctx, `update chats set delivery_mode = 'bot', updated_at = now()
-			where summary_enabled and delivery_mode <> 'bot'`); err != nil {
+			where kraken_summarizes(id) and delivery_mode <> 'bot'`); err != nil {
 			return model.AppSettings{}, fmt.Errorf("enable daily digest participants: %w", err)
 		}
 	}

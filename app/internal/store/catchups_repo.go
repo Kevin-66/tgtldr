@@ -235,7 +235,7 @@ func selectCatchUpChats(ctx context.Context, tx pgx.Tx, chatIDs []int64) ([]mode
 	rows, err := tx.Query(ctx, `
 		select id, title
 		from chats
-		where id = any($1::bigint[]) and summary_enabled = true
+		where id = any($1::bigint[]) and kraken_summarizes(id)
 		order by title, id
 	`, chatIDs)
 	if err != nil {

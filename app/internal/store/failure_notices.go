@@ -29,7 +29,7 @@ type FailureNotice struct {
 func (s *Store) FailureDates(ctx context.Context) ([]string, error) {
 	rows, err := s.Pool.Query(ctx, `select summary_date::text from (
  select s.summary_date from summaries s join chats c on c.id=s.chat_id
- where s.status='failed' and c.summary_enabled
+ where s.status='failed' and kraken_summarizes(c.id)
  union select summary_date from daily_digests where status='failed'
  ) dates where not exists(select 1 from summary_failure_notices n where n.summary_date=dates.summary_date)
  order by summary_date`)
@@ -52,7 +52,7 @@ func (s *Store) FailureDates(ctx context.Context) ([]string, error) {
 func (s *Store) FailureStates(ctx context.Context, date string) ([]FailureState, error) {
 	rows, err := s.Pool.Query(ctx, `select 'summary',coalesce(s.status,'pending'),coalesce(s.error_message,''),coalesce(s.retry_count,0),s.next_retry_at,c.delivery_mode='bot'
  from chats c left join summaries s on s.chat_id=c.id and s.summary_date=$1::date
- where c.summary_enabled
+ where kraken_summarizes(c.id)
  union all select 'digest',status,error_message,retry_count,next_retry_at,false from daily_digests where summary_date=$1::date`, date)
 	if err != nil {
 		return nil, err

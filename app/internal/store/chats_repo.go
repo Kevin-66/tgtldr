@@ -208,11 +208,11 @@ func (r *ChatRepository) GetByID(ctx context.Context, id int64) (model.Chat, err
 func (r *ChatRepository) ListSummaryEnabled(ctx context.Context) ([]model.Chat, error) {
 	rows, err := r.pool.Query(ctx, `
 		select id, telegram_chat_id, telegram_access_hash, coalesce(collector_account_id, 0), title, username, chat_type,
-		       enabled, summary_enabled, summary_context, summary_prompt, summary_time_local, summary_timezone,
+		       enabled, true, summary_context, summary_prompt, summary_time_local, summary_timezone,
 		       delivery_mode, model_override, keep_bot_messages, filtered_senders, filtered_keywords,
 		       created_at, updated_at
 		from chats
-		where summary_enabled = true
+		where kraken_summarizes(id)
 		order by id asc
 	`)
 	if err != nil {

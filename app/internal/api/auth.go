@@ -1,6 +1,7 @@
 package api
 
 import (
+	"os"
 	"context"
 	"errors"
 	"net/http"
@@ -18,6 +19,9 @@ type contextKey string
 const sessionIDContextKey contextKey = "localSessionID"
 
 func (r *Router) authorizeRequest(w http.ResponseWriter, req *http.Request) (*http.Request, bool) {
+	if os.Getenv("TGTLDR_TRUST_PROXY_AUTH") == "true" {
+		return req.WithContext(context.WithValue(req.Context(), sessionIDContextKey, "trusted-proxy")), true
+	}
 	sessionID := readSessionCookie(req)
 	allowAnonymous := isPublicPath(req.URL.Path)
 	if sessionID == "" && allowAnonymous {

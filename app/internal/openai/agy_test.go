@@ -72,11 +72,12 @@ func TestSplitAtLinesWithoutLineBreaks(t *testing.T) {
 
 func TestAgyErrorStatus(t *testing.T) {
 	cases := map[string]int{
-		"authentication required":                  401,
-		"invalid model selection (--model \"x\")":  400,
-		"RESOURCE_EXHAUSTED: weekly quota reached": 429,
-		"stream closed unexpectedly":               502,
-		"":                                         502,
+		"authentication required":                           401,
+		"authentication failed or timed out":                401, // agy in headless mode before anyone signed in
+		"invalid model selection (--model \"x\")":           400,
+		"RESOURCE_EXHAUSTED: weekly quota reached":          429,
+		"stream closed unexpectedly":                        502,
+		"":                                                  502,
 		"model gemini-x is not recognized as a known model": 400,
 	}
 	for detail, want := range cases {

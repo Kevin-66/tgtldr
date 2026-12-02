@@ -81,8 +81,12 @@ func isAgyBaseURL(baseURL string) bool {
 }
 
 type agyEvent struct {
-	Event  string     `json:"event"`
-	Result *agyResult `json:"result"`
+	Event      string     `json:"event"`
+	Result     *agyResult `json:"result"`
+	StepUpdate *struct {
+		StepType string `json:"step_type"`
+		ToolName string `json:"tool_name"`
+	} `json:"step_update"`
 }
 
 type agyResult struct {
@@ -157,10 +161,14 @@ func (c *Client) chatAgy(ctx context.Context, req ChatRequest) (ChatResponse, er
 
 	started := time.Now()
 	runErr := cmd.Run()
-	results := parseAgyResults(stdout.Bytes())
+	results, tools := parseAgyStream(stdout.Bytes())
 	defer agyForget(bin, workdir, results)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ChatResponse{}, fmt.Errorf("agy run: %w", ctxErr)
+	}
+	if len(tools) > 0 {
+		// The agent has no tools, so this means agy's setup changed: refuse the answer rather than trust it.
+		return ChatResponse{}, &APIError{StatusCode: 400, Message: "agy: the run tried to use tools: " + strings.Join(tools, ", ")}
 	}
 
 	if len(results) == 0 {
@@ -189,8 +197,10 @@ func (c *Client) chatAgy(ctx context.Context, req ChatRequest) (ChatResponse, er
 	return ChatResponse{Content: strings.TrimSpace(last.Response), Model: c.model}, nil
 }
 
-func parseAgyResults(stdout []byte) []agyResult {
+// parseAgyStream returns the run's result events and the names of any tools it tried to use.
+func parseAgyStream(stdout []byte) ([]agyResult, []string) {
 	var results []agyResult
+	var tools []string
 	scanner := bufio.NewScanner(bytes.NewReader(stdout))
 	scanner.Buffer(make([]byte, 0, 1<<20), 64<<20)
 	for scanner.Scan() {
@@ -199,11 +209,17 @@ func parseAgyResults(stdout []byte) []agyResult {
 			continue
 		}
 		var event agyEvent
-		if json.Unmarshal(line, &event) == nil && event.Event == "result" && event.Result != nil {
+		if json.Unmarshal(line, &event) != nil {
+			continue
+		}
+		switch {
+		case event.Event == "result" && event.Result != nil:
 			results = append(results, *event.Result)
+		case event.Event == "step_update" && event.StepUpdate != nil && event.StepUpdate.StepType == "tool":
+			tools = append(tools, event.StepUpdate.ToolName)
 		}
 	}
-	return results
+	return results, tools
 }
 
 // agyForget deletes the run's saved conversation, which holds the whole prompt, so chats don't pile up in agy's

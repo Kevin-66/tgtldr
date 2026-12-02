@@ -224,3 +224,15 @@ func TestChatAgyLive(t *testing.T) {
 	}
 	t.Logf("answer: %s", response.Content)
 }
+
+func TestChatAgyRefusesToolUse(t *testing.T) {
+	client := newFakeAgyClient(t, `#!/bin/sh
+cat >/dev/null
+echo '{"event":"step_update","step_update":{"step_type":"tool","tool_name":"run_command","state":"DONE"}}'
+echo '{"event":"result","result":{"conversation_id":"c","status":"SUCCESS","response":"done"}}'
+`)
+	_, err := client.Chat(context.Background(), ChatRequest{UserPrompt: "hi"})
+	if err == nil || !strings.Contains(err.Error(), "run_command") || IsRetryableError(err) {
+		t.Fatalf("got %v, want a non-retryable error naming the tool", err)
+	}
+}

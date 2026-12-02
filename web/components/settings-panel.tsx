@@ -4,6 +4,7 @@ import { CSSProperties, startTransition, useEffect, useMemo, useState } from "re
 import { useRouter } from "next/navigation";
 import { APIError, api } from "@/lib/api";
 import { AppSelect } from "@/components/app-select";
+import { ProviderProfiles } from "@/components/provider-profiles";
 import { SearchSelect } from "@/components/search-select";
 import {
   AppSettings,
@@ -508,6 +509,7 @@ export function SettingsPanel() {
             description="配置模型、API 地址、输出长度和并行处理方式。"
           >
             <div className="form-stack">
+              <ProviderProfiles onApplied={load} onBeforeSave={() => save(false)} />
               <Field label="Base URL">
                 <Input
                   value={settings.openAIBaseUrl}

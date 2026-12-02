@@ -17,6 +17,10 @@ kraken's nightly update pulls.
   - At most `TGTLDR_AGY_CONCURRENCY` runs at once (2). The client's timeout (`TGTLDR_OPENAI_TIMEOUT`) bounds a run.
   - Failures map onto tgtldr's retries: quota or capacity → 429 (retried), no sign-in → 401 and an unknown model →
     400 (not retried), anything else → 502 (retried).
+- **WeChat groups** come as finished summaries from WeChat TLDR on the owner's Mac (`app/internal/api/wechat_routes.go`,
+  `app/internal/summary/wechat_summary.go`, migration `906_kraken_wechat.sql`): chats of type `wechat`, whose daily
+  summary is the pushed text; the digest waits for them up to `TGTLDR_WECHAT_WAIT` (30m) past the summary time.
+  Telegram deliveries name them only 微信群.
 - **OpenCode Go support and Gemini's Flex tier are gone** (kraken patches 2 and 13, reverted). The other
   OpenAI-compatible providers still work.
 - kraken's other patches, one commit each: trusted proxy sign-in (`TGTLDR_TRUST_PROXY_AUTH`), long summaries in

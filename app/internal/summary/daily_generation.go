@@ -24,6 +24,7 @@ func (s *Service) generateDailySummary(
 	messageLookup map[int]model.Message,
 	result model.Summary,
 ) (model.Summary, error) {
+	ctx = openai.FlexAllowed(ctx)
 	client := openai.New(openai.Config{
 		BaseURL: settings.OpenAIBaseURL,
 		APIKey:  settings.OpenAIAPIKey,

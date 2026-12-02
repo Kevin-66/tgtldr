@@ -13,6 +13,7 @@ import (
 )
 
 type Client struct {
+	serviceTier string
 	opencodeSession string
 	httpClient *http.Client
 	baseURL    string
@@ -42,6 +43,7 @@ type ChatResponse struct {
 }
 
 type chatCompletionRequest struct {
+	ServiceTier string `json:"service_tier,omitempty"`
 	Model               string        `json:"model"`
 	Temperature         float64       `json:"temperature,omitempty"`
 	MaxCompletionTokens int           `json:"max_completion_tokens,omitempty"`
@@ -93,7 +95,9 @@ func New(cfg Config) *Client {
 func (c *Client) Chat(ctx context.Context, req ChatRequest) (ChatResponse, error) {
 	var response ChatResponse
 	var err error
-	if c.useOpencodeGemini() {
+	if c.useGeminiFlex(ctx) {
+		response, err = c.chatGeminiFlex(ctx, req)
+	} else if c.useOpencodeGemini() {
 		response, err = c.chatOpencodeGemini(ctx, req)
 	} else if c.stream {
 		response, err = c.chatStream(ctx, req)
@@ -109,6 +113,7 @@ func (c *Client) Chat(ctx context.Context, req ChatRequest) (ChatResponse, error
 func (c *Client) chatNonStream(ctx context.Context, req ChatRequest) (ChatResponse, error) {
 	payload := chatCompletionRequest{
 		Model:               c.model,
+		ServiceTier: c.serviceTier,
 		Temperature:         req.Temperature,
 		MaxCompletionTokens: req.MaxOutput,
 		Messages: []chatMessage{
@@ -160,6 +165,7 @@ func (c *Client) chatNonStream(ctx context.Context, req ChatRequest) (ChatRespon
 func (c *Client) chatStream(ctx context.Context, req ChatRequest) (ChatResponse, error) {
 	payload := chatCompletionRequest{
 		Model:               c.model,
+		ServiceTier: c.serviceTier,
 		Temperature:         req.Temperature,
 		MaxCompletionTokens: req.MaxOutput,
 		Stream:              true,

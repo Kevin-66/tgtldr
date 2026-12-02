@@ -136,6 +136,7 @@ func (s *Service) runForumSummary(ctx context.Context, chat model.Chat, date str
 		return result, true, nil
 	}
 	transcript = s.previousDayBlock(ctx, chat, date, settings.Language) + transcript
+	ctx = openai.FlexAllowed(ctx)
 	client := openai.New(openai.Config{
 		BaseURL: settings.OpenAIBaseURL,
 		APIKey:  settings.OpenAIAPIKey,
